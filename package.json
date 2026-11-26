@@ -1,0 +1,39 @@
+{
+  "name": "koku",
+  "version": "1.0.0",
+  "description": "Sistem Buku Pelaporan Kokurikulum Digital (Bookshelf EPUB) — SABK SMA Al-Hasanah 2026",
+  "main": "server/index.js",
+  "scripts": {
+    "server": "node server/index.js",
+    "client": "vite",
+    "dev": "concurrently -n API,WEB -c green,cyan \"node server/index.js\" \"vite\"",
+    "build": "vite build",
+    "start": "node server/index.js"
+  },
+  "keywords": [
+    "kokurikulum",
+    "epub",
+    "bookshelf",
+    "smaah"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "jszip": "^3.10.2",
+    "lucide-react": "^1.80.0",
+    "multer": "^2.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "vite": "^6.0.0"
+  }
+}

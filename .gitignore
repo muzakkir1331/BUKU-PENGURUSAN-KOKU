@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
+# Data sensitif / cache tempatan (mengandungi K/P & No. Tel daripada Sheet serta gambar sementara Drive)
+data/kokurikulum_cache.json
+data/drive_photos/
+data/drive_photos_index.json
+data/report_media.json
