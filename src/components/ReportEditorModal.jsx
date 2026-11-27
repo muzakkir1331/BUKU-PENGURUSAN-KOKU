@@ -11,6 +11,12 @@ import {
   CheckCircle2,
   FileSpreadsheet,
 } from 'lucide-react';
+import {
+  fetchDrivePhotos as apiFetchDrivePhotos,
+  saveReportPhotos,
+  saveWeeklyReport,
+  uploadDrivePhoto,
+} from '../utils/apiClient';
 
 export default function ReportEditorModal({
   book,
@@ -72,8 +78,7 @@ export default function ReportEditorModal({
   const fetchDrivePhotos = async (refresh = false) => {
     setLoadingDrive(true);
     try {
-      const res = await fetch(`/api/drive/photos${refresh ? '?refresh=1' : ''}`);
-      const data = await res.json();
+      const data = await apiFetchDrivePhotos(refresh);
       if (data.ok) setDrivePhotos(data.photos || []);
     } catch {
       // ignore
@@ -98,28 +103,23 @@ export default function ReportEditorModal({
       const guruBertugas = [form.guru1, form.guru2, form.guru3]
         .map((s) => s.trim())
         .filter(Boolean);
-      const res = await fetch(`/api/books/${book.code}/reports/${selectedMinggu}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          namaAktiviti: form.namaAktiviti,
-          tarikh: form.tarikh,
-          hari: form.hari,
-          masa: form.masa,
-          tempat: form.tempat,
-          jumlahAhli: Number(form.jumlahAhli) || 0,
-          jumlahHadir: Number(form.jumlahHadir) || 0,
-          guruBertugas,
-          laporanKegiatanText: form.laporanKegiatanText,
-          masalah: form.masalah,
-          ulasan: form.ulasan,
-          tarikhSign: form.tarikhSign,
-          namaGuruSign: form.namaGuruSign,
-          namaSuSign: form.namaSuSign,
-        }),
+      const data = await saveWeeklyReport(book.code, selectedMinggu, {
+        sheetRow: currentReport?.sheetRow,
+        namaAktiviti: form.namaAktiviti,
+        tarikh: form.tarikh,
+        hari: form.hari,
+        masa: form.masa,
+        tempat: form.tempat,
+        jumlahAhli: Number(form.jumlahAhli) || 0,
+        jumlahHadir: Number(form.jumlahHadir) || 0,
+        guruBertugas,
+        laporanKegiatanText: form.laporanKegiatanText,
+        masalah: form.masalah,
+        ulasan: form.ulasan,
+        tarikhSign: form.tarikhSign,
+        namaGuruSign: form.namaGuruSign,
+        namaSuSign: form.namaSuSign,
       });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Gagal menyimpan laporan.');
       onReportSaved(book.code, selectedMinggu, data.report);
       setStatus({
         type: data.sheetSynced ? 'success' : 'warn',
@@ -137,15 +137,7 @@ export default function ReportEditorModal({
   const persistAttachedPhotos = async (nextList) => {
     setAttachedPhotos(nextList);
     try {
-      const res = await fetch(
-        `/api/books/${book.code}/reports/${selectedMinggu}/photos`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ photos: nextList }),
-        }
-      );
-      const data = await res.json();
+      const data = await saveReportPhotos(book.code, selectedMinggu, nextList);
       if (data.ok) {
         onPhotosUpdated(book.code, selectedMinggu, data.photos);
       }
@@ -162,31 +154,22 @@ export default function ReportEditorModal({
     try {
       let currentList = [...attachedPhotos];
       for (const file of files) {
-        const fd = new FormData();
-        fd.append('file', file);
-        fd.append('code', book.code);
-        fd.append('minggu', String(selectedMinggu));
-        fd.append(
-          'caption',
+        const cap =
           uploadCaption.trim() ||
-            `${form.namaAktiviti || `Minggu ${selectedMinggu}`} — ${book.title}`
-        );
-        fd.append('attach', 'true');
-
-        const res = await fetch('/api/drive/upload', {
-          method: 'POST',
-          body: fd,
+          `${form.namaAktiviti || `Minggu ${selectedMinggu}`} — ${book.title}`;
+        const data = await uploadDrivePhoto({
+          file,
+          code: book.code,
+          minggu: selectedMinggu,
+          caption: cap,
+          attach: true,
         });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Gagal muat naik ke Google Drive.');
 
         const ph = data.photo;
         currentList.push({
           fileId: ph.id,
           name: ph.name,
-          caption:
-            uploadCaption.trim() ||
-            `${form.namaAktiviti || `Minggu ${selectedMinggu}`} — ${book.title}`,
+          caption: cap,
           url: ph.url,
           driveUrl: ph.driveUrl,
         });

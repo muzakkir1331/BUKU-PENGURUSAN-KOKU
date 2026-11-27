@@ -19,6 +19,7 @@ import {
   Award,
 } from 'lucide-react';
 import BookCoverArt from './BookCoverArt';
+import { downloadBookExport } from '../utils/clientExporters';
 
 function buildBookPages(book) {
   const pages = [
@@ -65,6 +66,7 @@ export default function EpubReaderModal({
     typeof window !== 'undefined' ? window.innerWidth >= 900 : true
   );
   const [zoom, setZoom] = useState(100);
+  const [exportingFmt, setExportingFmt] = useState(null);
 
   const step = spreadMode ? 2 : 1;
 
@@ -684,23 +686,41 @@ export default function EpubReaderModal({
             <Printer className="w-3.5 h-3.5" /> Cetak
           </button>
 
-          <a
-            href={`/api/books/${book.code}/epub`}
+          <button
+            type="button"
+            disabled={Boolean(exportingFmt)}
+            onClick={async () => {
+              setExportingFmt('epub');
+              try {
+                await downloadBookExport(book, 'epub');
+              } finally {
+                setExportingFmt(null);
+              }
+            }}
             title="Muat Turun Fail .EPUB"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-bold transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-bold transition cursor-pointer disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>.EPUB</span>
-          </a>
+            <span>{exportingFmt === 'epub' ? 'Menjana...' : '.EPUB'}</span>
+          </button>
 
-          <a
-            href={`/api/books/${book.code}/pdf`}
+          <button
+            type="button"
+            disabled={Boolean(exportingFmt)}
+            onClick={async () => {
+              setExportingFmt('pdf');
+              try {
+                await downloadBookExport(book, 'pdf');
+              } finally {
+                setExportingFmt(null);
+              }
+            }}
             title="Muat Turun Fail .PDF Penuh"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition cursor-pointer disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>.PDF</span>
-          </a>
+            <span>{exportingFmt === 'pdf' ? 'Menjana...' : '.PDF'}</span>
+          </button>
 
           <button
             type="button"

@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   FolderOpen,
 } from 'lucide-react';
+import { fetchDrivePhotos, uploadDrivePhoto } from '../utils/apiClient';
 
 export default function DriveGalleryModal({
   books,
@@ -27,8 +28,7 @@ export default function DriveGalleryModal({
   const loadPhotos = async (refresh = false) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/drive/photos${refresh ? '?refresh=1' : ''}`);
-      const data = await res.json();
+      const data = await fetchDrivePhotos(refresh);
       if (data.ok) setPhotos(data.photos || []);
     } finally {
       setLoading(false);
@@ -46,15 +46,13 @@ export default function DriveGalleryModal({
     setNotice('');
     try {
       for (const file of files) {
-        const fd = new FormData();
-        fd.append('file', file);
-        fd.append('code', uploadCode);
-        fd.append('minggu', String(uploadMinggu));
-        fd.append('caption', uploadCaption.trim());
-        fd.append('attach', 'true');
-        const res = await fetch('/api/drive/upload', { method: 'POST', body: fd });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Gagal muat naik gambar.');
+        await uploadDrivePhoto({
+          file,
+          code: uploadCode,
+          minggu: uploadMinggu,
+          caption: uploadCaption.trim(),
+          attach: true,
+        });
       }
       setNotice(
         `${files.length} gambar berjaya dimuat naik ke GAMBAR_LAPORAN_2026 dan dilampirkan ke ${uploadCode} Minggu ${uploadMinggu}.`

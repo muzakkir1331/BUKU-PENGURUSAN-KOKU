@@ -4,6 +4,13 @@ import CoverEditorModal from './components/CoverEditorModal';
 import EpubReaderModal from './components/EpubReaderModal';
 import ReportEditorModal from './components/ReportEditorModal';
 import DriveGalleryModal from './components/DriveGalleryModal';
+import {
+  fetchBooksData,
+  getGasUrl,
+  isCloudMode,
+  setStoredGasUrl,
+  syncSheetsData,
+} from './utils/apiClient';
 
 export default function App() {
   const [books, setBooks] = useState([]);
@@ -17,6 +24,9 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState(null);
+  const [needsCloudSetup, setNeedsCloudSetup] = useState(false);
+  const [gasInput, setGasInput] = useState(() => getGasUrl());
+  const [loadError, setLoadError] = useState('');
 
   const [readerCode, setReaderCode] = useState(null);
   const [coverEditCode, setCoverEditCode] = useState(null);
@@ -29,14 +39,20 @@ export default function App() {
   };
 
   const loadBooks = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
     try {
-      const res = await fetch('/api/books');
-      const data = await res.json();
+      const data = await fetchBooksData();
       setBooks(data.books || []);
       setSyncedAt(data.syncedAt || null);
       if (data.spreadsheetId) setSpreadsheetId(data.spreadsheetId);
       if (data.driveFolderId) setDriveFolderId(data.driveFolderId);
+      setNeedsCloudSetup(false);
     } catch (err) {
+      if (err.isNonJson && !isCloudMode()) {
+        setNeedsCloudSetup(true);
+      }
+      setLoadError(err.message);
       showToast(`Gagal memuatkan data buku: ${err.message}`, 'error');
     } finally {
       setLoading(false);
@@ -50,9 +66,7 @@ export default function App() {
   const handleSyncSheets = async () => {
     setSyncing(true);
     try {
-      const res = await fetch('/api/sync-sheets', { method: 'POST' });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Gagal menyegerak Google Sheet.');
+      const data = await syncSheetsData();
       setBooks(data.books || []);
       setSyncedAt(data.syncedAt || new Date().toISOString());
       showToast('Data 22 entiti berjaya disegerak daripada Google Sheet!');
@@ -61,6 +75,13 @@ export default function App() {
     } finally {
       setSyncing(false);
     }
+  };
+
+  const handleSaveGasUrl = (e) => {
+    e.preventDefault();
+    if (!gasInput.trim()) return;
+    setStoredGasUrl(gasInput.trim());
+    loadBooks();
   };
 
   const handleCoverSaved = (code, updatedCover) => {
@@ -108,6 +129,60 @@ export default function App() {
             Memuatkan Rak Buku Kokurikulum Digital...
           </p>
         </div>
+      </div>
+    );
+  }
+
+  if (needsCloudSetup && books.length === 0) {
+    return (
+      <div className="min-h-screen bg-[#F3ECE1] flex items-center justify-center p-4">
+        <form
+          onSubmit={handleSaveGasUrl}
+          className="bg-white border border-stone-300 rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4"
+        >
+          <div className="text-xs font-bold uppercase tracking-widest text-emerald-800">
+            Mod Awan Vercel + Google Apps Script
+          </div>
+          <h1 className="text-xl font-bold text-stone-900">
+            Sambungkan Backend Google Apps Script
+          </h1>
+          <p className="text-xs text-stone-600 leading-relaxed">
+            Pelayan API setempat tidak dikesan pada hos ini. Untuk menyambung terus ke Google Sheet dan Google Drive, tampal URL <strong>Web App (`/exec`)</strong> daripada <code>gas/Code.gs</code> atau tetapkan <code>VITE_GAS_URL</code> dalam Environment Variables Vercel.
+          </p>
+          {loadError && (
+            <div className="text-[11px] bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 rounded-lg">
+              {loadError}
+            </div>
+          )}
+          <div>
+            <label className="block text-xs font-bold text-stone-700 mb-1">
+              URL Web App Google Apps Script
+            </label>
+            <input
+              type="url"
+              required
+              placeholder="https://script.google.com/macros/s/.../exec"
+              value={gasInput}
+              onChange={(e) => setGasInput(e.target.value)}
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-emerald-700 focus:outline-none"
+            />
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={loadBooks}
+              className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-semibold text-stone-700 hover:bg-stone-100 cursor-pointer"
+            >
+              Cuba Semula
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer"
+            >
+              Simpan &amp; Muat Data
+            </button>
+          </div>
+        </form>
       </div>
     );
   }

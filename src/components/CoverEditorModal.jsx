@@ -16,6 +16,11 @@ import {
   LAYOUT_STYLES,
   getBookIcon,
 } from '../utils/coverThemes';
+import {
+  fetchCoverBackgrounds,
+  saveBookCover,
+  uploadBookCoverImage,
+} from '../utils/apiClient';
 
 export default function CoverEditorModal({ book, onClose, onSave }) {
   const [draft, setDraft] = useState(() => ({ ...(book?.cover || {}) }));
@@ -25,8 +30,7 @@ export default function CoverEditorModal({ book, onClose, onSave }) {
   const [statusMsg, setStatusMsg] = useState('');
 
   useEffect(() => {
-    fetch('/api/cover-backgrounds')
-      .then((r) => r.json())
+    fetchCoverBackgrounds()
       .then((d) => {
         if (d.ok) setBackgrounds(d.files || []);
       })
@@ -49,14 +53,7 @@ export default function CoverEditorModal({ book, onClose, onSave }) {
     setUploading(true);
     setStatusMsg('');
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch(`/api/books/${book.code}/cover-image`, {
-        method: 'POST',
-        body: fd,
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Gagal memuat naik gambar kulit.');
+      const data = await uploadBookCoverImage(book.code, file);
       setDraft((prev) => ({ ...prev, backgroundImage: data.imageUrl }));
       setBackgrounds((prev) => [
         { name: file.name, url: data.imageUrl, isPreset: false },
@@ -74,13 +71,7 @@ export default function CoverEditorModal({ book, onClose, onSave }) {
     setSaving(true);
     setStatusMsg('');
     try {
-      const res = await fetch(`/api/books/${book.code}/cover`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(draft),
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Gagal menyimpan kulit buku.');
+      const data = await saveBookCover(book.code, draft);
       onSave(book.code, data.cover);
       onClose();
     } catch (err) {

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import BookCoverArt from './BookCoverArt';
 import { resolveCoverStyle } from '../utils/coverThemes';
+import { downloadBookExport } from '../utils/clientExporters';
 
 const CATEGORIES = [
   { id: 'ALL', label: 'Semua Entiti', short: 'Semua' },
@@ -39,6 +40,7 @@ export default function BookshelfView({
   const [selectedCat, setSelectedCat] = useState('ALL');
   const [shelfMode, setShelfMode] = useState('cover'); // 'cover' | 'spine'
   const [downloadFormat, setDownloadFormat] = useState('pdf'); // 'epub' | 'pdf'
+  const [exportingCode, setExportingCode] = useState(null);
 
   const filteredBooks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -359,18 +361,27 @@ export default function BookshelfView({
                               >
                                 <Palette className="w-3.5 h-3.5" />
                               </button>
-                              <a
-                                href={`/api/books/${book.code}/${downloadFormat}`}
+                              <button
+                                type="button"
+                                disabled={exportingCode === book.code}
+                                onClick={async () => {
+                                  setExportingCode(book.code);
+                                  try {
+                                    await downloadBookExport(book, downloadFormat);
+                                  } finally {
+                                    setExportingCode(null);
+                                  }
+                                }}
                                 title={`Muat Turun Fail .${downloadFormat.toUpperCase()}`}
-                                className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[10.5px] font-extrabold shadow-sm transition ${
+                                className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[10.5px] font-extrabold shadow-sm transition cursor-pointer disabled:opacity-60 ${
                                   downloadFormat === 'pdf'
                                     ? 'bg-red-50 hover:bg-red-100 border-red-200 text-red-800'
                                     : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900'
                                 }`}
                               >
                                 <Download className="w-3 h-3" />
-                                {downloadFormat.toUpperCase()}
-                              </a>
+                                {exportingCode === book.code ? '...' : downloadFormat.toUpperCase()}
+                              </button>
                             </div>
                           </div>
 
